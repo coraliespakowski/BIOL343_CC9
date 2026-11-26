@@ -34,7 +34,7 @@ remotes::install_url("https://quantitative.bio/downloads/positpal.tar.gz", upgra
 After the restart, paste this line, replacing `FILENAME.Rmd` with the name you are going to use for the .R or .Rmd file you are going to upload (rename the template first, e.g. `Group_#_CC9.Rmd`, and use that exact name):
 
 ```
-positpal::start("FILENAME.Rmd")
+positpal::start("Group_6_CC9.Rmd")
 ```
 
 Before you run it: create or open an R project folder for this challenge so that it is your working directory, then save this file in that folder under the name you will upload, and check that autosave is on (*File → Auto Save*). Closing the laptop or quitting Positron does not lose your log: when you reopen the project folder, positpal picks up where you left off and says so in the Console after your first command. **Every time you open Positron to work on this file, run the `start()` line again**, even if positpal says it picked up where you left off; it continues the same log and never erases it. See OnQ and use the positpal chatbot if you are having trouble with positpal.
@@ -53,11 +53,18 @@ Import the data as an object called `oats` and check its structure. Make sure ea
 
 ```{r import-data}
 # oats <-
+oats <- read.csv("data/oats.csv")
+
+# check structure
+str(oats)
+
+# count strips in each combination of block and variety
+table(oats$block, oats$variety)
 ```
 
 **Question 1:** Which column is the response? For each of the other columns, say whether it is continuous or categorical, and whether it should be a fixed or a random effect, and why. Variety was assigned to subplots and nitrogen to strips: how many independent replicates does the trial have for comparing varieties (explain your answer)?
 
-**Answer:**
+**Answer:** The yield column is the response. Block, subplot, and variety are. all categorical while nitrogen is continuous. *whether it should be a fixed or a random effect, and why. Variety was assigned to subplots and nitrogen to strips: how many independent replicates does the trial have for comparing varieties (explain your answer)* 
 
 # Part 2 — The pseudoreplication problem {-}
 
@@ -66,7 +73,12 @@ Import the data as an object called `oats` and check its structure. Make sure ea
 Fit a linear model of yield with nitrogen and variety as predictors, using all 72 strips, and print the summary. Then make a new data frame with one row per subplot (each block × variety combination, with its mean yield), fit a linear model of mean yield against variety, and print its summary.
 
 ```{r pseudoreplication}
+# fit linear model of yield with nitrogen and variety as predictors
+LMod1 <- lm(yield ~ nitrogen + variety, oats)
+summary(LMod1)
 
+# new data frame with one row per subplot
+oats_mod <-
 ```
 
 **Question 2:** Compare the variety estimates, their standard errors and the residual degrees of freedom between the two models. Which model is pseudoreplicated for variety, and why? Which standard errors would you trust more?
