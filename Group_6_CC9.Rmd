@@ -73,17 +73,26 @@ table(oats$block, oats$variety)
 Fit a linear model of yield with nitrogen and variety as predictors, using all 72 strips, and print the summary. Then make a new data frame with one row per subplot (each block × variety combination, with its mean yield), fit a linear model of mean yield against variety, and print its summary.
 
 ```{r pseudoreplication}
+# import tidyverse
+library(tidyverse)
+
 # fit linear model of yield with nitrogen and variety as predictors
-LMod1 <- lm(yield ~ nitrogen + variety, oats)
-summary(LMod1)
+LMod_Var_Nitro <- lm(yield ~ nitrogen + variety, oats)
+summary(LMod_Var_Nitro)
 
 # new data frame with one row per subplot
-oats_mod <-
+oats_mod <- oats %>%
+  group_by(subplot, block, variety) %>%
+  summarise(mean_yield = mean(yield))
+
+# fit linear model of mean yield with variety as predictor
+LMod_Var <- lm(mean_yield ~ variety, oats_mod)
+summary(LMod_Var)
 ```
 
 **Question 2:** Compare the variety estimates, their standard errors and the residual degrees of freedom between the two models. Which model is pseudoreplicated for variety, and why? Which standard errors would you trust more?
 
-**Answer:**
+**Answer:** 
 
 # Part 3 — A mixed model {-}
 
@@ -92,7 +101,15 @@ oats_mod <-
 Fit a mixed model of yield with nitrogen and variety as fixed effects and a random intercept for each block **and** for each subplot nested within its block, and print the summary. The subplot labels a, b and c repeat in every block: subplot a in block I is not the same subplot as subplot a in block II. Calculate the share of the total variance in each of the three variance components. Then test whether variety improves the model with a likelihood ratio test, with both models fitted by maximum likelihood rather than REML (see *ML or REML?* in the instructions).
 
 ```{r random-intercepts}
+# load lme4
+library(lme4)
+
 # mix_var <-
+mix_var <- lmer(
+  yield ~ nitrogen + variety + (1 | block) + (1 | subplot / block),
+  oats
+)
+summary(mix_var)
 ```
 
 **Question 3:** What share of the variation in yield does each variance component hold? Do the three varieties differ in yield? How do the standard errors of nitrogen and of variety compare with the two linear models in Part 2, and why?
