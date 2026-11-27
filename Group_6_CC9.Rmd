@@ -99,7 +99,7 @@ summary(m_var)
 
 **Question 2:** Compare the variety estimates, their standard errors and the residual degrees of freedom between the two models. Which model is pseudoreplicated for variety, and why? Which standard errors would you trust more?
 
-**Answer:** 
+**Answer:** The variety estimates are similar between the two models. However, the standard errors are smaller in the first model (6.19) compared to the second model (11.03), and the residual degrees of freedom are much higher (68 vs 15). Additionally, the first model (m_var_nitro) is pseudoreplicated for variety because it treats all 72 strips as independent observations, even though variety was assigned at the subplot level. The second model (m_var) accounts for the fact that the four strips within each subplot are subsamples rather than independent replicates. I would trust the larger standard errors from the second model more because they better reflect the true number of independent replicates (6/variety), rather than artificially inflating the sample size by counting all 24 strips per variety as independent observations.
 
 # Part 3 — A mixed model {-}
 
@@ -113,27 +113,27 @@ library(lme4)
 
 # mix_var <-
 mix_var <- lmer(
-  yield ~ nitrogen + variety + (1 | subplot / block),
+  yield ~ nitrogen + variety + (1 | block / subplot),
   oats
 )
 summary(mix_var)
 
 # calculate the share of the total variance in each of the three variance components
-total_var <- 330.8 + 0 + 167.3
-block_subplot_var_share <- 330.8 / total_var
-subplot_var_share <- 0 / total_var
+total_var <- 118.9 + 211.9 + 167.3
+subplot_block_var_share <- 118.9 / total_var
+block_var_share <- 211.9 / total_var
 residual_var_share <- 167.3 / total_var
 
 # LRT (with both models fitted by ML): test whether variety improves model
 
 # Fit both models using ML (REML = FALSE)
 m_reduced <- lmer(
-  yield ~ variety + (1 | subplot / block),
+  yield ~ variety + (1 | block / subplot),
   oats,
   REML = FALSE
 )
 m_full <- lmer(
-  yield ~ nitrogen + variety + (1 | subplot / block),
+  yield ~ nitrogen + variety + (1 | block / subplot),
   oats,
   REML = FALSE
 )
@@ -143,11 +143,12 @@ library(lmtest)
 
 # run LRT
 lrtest(m_reduced, m_full)
+# shows that nitrogen has a highly significan effect on yield (p=3.652e-15)
 ```
 
 **Question 3:** What share of the variation in yield does each variance component hold? Do the three varieties differ in yield? How do the standard errors of nitrogen and of variety compare with the two linear models in Part 2, and why?
 
-**Answer:**
+**Answer:** The block variance accounts for 42.5% of the total yield variation, subplot-within-block accounts for 23.9%, and residual variation accounts for 33.6%. There are no significan differences in yield among the three oat varieties. This estimates are small relative to their standard errors. The mixed model has a smaller standard error for nitrogen (6.656) than the first linear model (11.011), while the standard errors for variety are larger than in the first linear model and similar to the second. This is because the mixed model accounts for the nested experimental design and avoids pseudoreplication, providing more reliable estimates of uncertainty.
 
 # DO THIS LAST {-}
 
