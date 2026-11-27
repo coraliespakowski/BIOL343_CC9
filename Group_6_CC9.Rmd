@@ -19,7 +19,9 @@ knitr::opts_chunk$set(echo = TRUE)
 
 # 1. Apolline Bonneville - 20629019
 # 2. Coralie Spakowski - 20471806
-
+# 3. Jake Mayo - 20186062
+# 4. Tea Hope -
+# 5. Henry Moore -
 ```
 
 # DO THIS FIRST {-}
@@ -58,13 +60,21 @@ oats <- read.csv("data/oats.csv")
 # check structure
 str(oats)
 
+# import tidyverse
+library(tidyverse)
+
+# change to factors where needed
+oats <- oats %>%
+  mutate(across(where(is.character), as.factor))
+
+
 # count strips in each combination of block and variety
 table(oats$block, oats$variety)
 ```
 
 **Question 1:** Which column is the response? For each of the other columns, say whether it is continuous or categorical, and whether it should be a fixed or a random effect, and why. Variety was assigned to subplots and nitrogen to strips: how many independent replicates does the trial have for comparing varieties (explain your answer)?
 
-**Answer:** The yield column is the response. Block, subplot, and variety are. all categorical while nitrogen is continuous. *whether it should be a fixed or a random effect, and why. Variety was assigned to subplots and nitrogen to strips: how many independent replicates does the trial have for comparing varieties (explain your answer)* 
+**Answer:** The yield column is the response. Block, subplot, and variety are. all categorical while nitrogen is continuous. Fixed effects are variables whose specific treatment levels are of interest. In this case, we want to compare the three oat varieties and estimate the effect of nitrogen. So, nitrogen and variety should be fixed effects. On the other hand, block and subplot should be random effects because they account for spatial variation and random effects account for variation among groups that represent a broader population. Finally, there are 6 independent replicates for each oat variety because each variety was randomply assigned to one subplot within each of the six blocks. Although each subplot contains four strips with different nitrogen treatments, these are subsamples rather than independent replicates because they share the same subplot and variety assignment. Therefore, the correct number of independent replicates for comparing varieties is six per variety, rather than 24.
 
 # Part 2 — The pseudoreplication problem {-}
 
@@ -73,12 +83,9 @@ table(oats$block, oats$variety)
 Fit a linear model of yield with nitrogen and variety as predictors, using all 72 strips, and print the summary. Then make a new data frame with one row per subplot (each block × variety combination, with its mean yield), fit a linear model of mean yield against variety, and print its summary.
 
 ```{r pseudoreplication}
-# import tidyverse
-library(tidyverse)
-
 # fit linear model of yield with nitrogen and variety as predictors
-LMod_Var_Nitro <- lm(yield ~ nitrogen + variety, oats)
-summary(LMod_Var_Nitro)
+m_var_nitro <- lm(yield ~ nitrogen + variety, oats)
+summary(m_var_nitro)
 
 # new data frame with one row per subplot
 oats_mod <- oats %>%
@@ -86,8 +93,8 @@ oats_mod <- oats %>%
   summarise(mean_yield = mean(yield))
 
 # fit linear model of mean yield with variety as predictor
-LMod_Var <- lm(mean_yield ~ variety, oats_mod)
-summary(LMod_Var)
+m_var <- lm(mean_yield ~ variety, oats_mod)
+summary(m_var)
 ```
 
 **Question 2:** Compare the variety estimates, their standard errors and the residual degrees of freedom between the two models. Which model is pseudoreplicated for variety, and why? Which standard errors would you trust more?
@@ -106,10 +113,36 @@ library(lme4)
 
 # mix_var <-
 mix_var <- lmer(
-  yield ~ nitrogen + variety + (1 | block) + (1 | subplot / block),
+  yield ~ nitrogen + variety + (1 | subplot / block),
   oats
 )
 summary(mix_var)
+
+# calculate the share of the total variance in each of the three variance components
+total_var <- 330.8 + 0 + 167.3
+block_subplot_var_share <- 330.8 / total_var
+subplot_var_share <- 0 / total_var
+residual_var_share <- 167.3 / total_var
+
+# LRT (with both models fitted by ML): test whether variety improves model
+
+# Fit both models using ML (REML = FALSE)
+m_reduced <- lmer(
+  yield ~ variety + (1 | subplot / block),
+  oats,
+  REML = FALSE
+)
+m_full <- lmer(
+  yield ~ nitrogen + variety + (1 | subplot / block),
+  oats,
+  REML = FALSE
+)
+
+# load lmtest
+library(lmtest)
+
+# run LRT
+lrtest(m_reduced, m_full)
 ```
 
 **Question 3:** What share of the variation in yield does each variance component hold? Do the three varieties differ in yield? How do the standard errors of nitrogen and of variety compare with the two linear models in Part 2, and why?
